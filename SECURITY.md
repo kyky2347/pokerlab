@@ -20,9 +20,27 @@ Include the affected commit, reproduction steps, impact, and any suggested mitig
 
 ### Known dependency advisories / 已知依赖告警
 
-Rechecked on **2026-11-22** after updating Next.js and eslint-config-next to **16.4.5**: full/production npm audits and exported Python production/development dependency audits report **no known advisories**. The previous Next.js 16.4.1 lock had seven moderate advisories, all covered by this patch release. Python audits exclude the two first-party distributions. Earlier dependency patches remain; no advisory is suppressed or manually dismissed. These results do not audit every runtime, host or first-party code path.
+Rechecked on **2026-12-07** after updating modern minimatch to **11.0.10** and cross-spawn to **7.1.1**: full/production npm and exported Python production/development audits report **no known advisories**. The starting lock had five development-toolchain findings (one critical, three high, one moderate by the npm feed); the final versions also avoid an intermediate minimatch cache advisory. Python audits cover 29 production / 43 development dependencies, excluding two first-party distributions. Earlier patches remain; no advisory is suppressed or manually dismissed. These results do not audit every runtime, host or first-party code path.
 
-**2026-11-22 复核**：Next.js 与 eslint-config-next 更新至 **16.4.5** 后，完整/生产 npm 审计和导出的 Python 生产/开发依赖审计均**没有已知告警**。原有 Next.js 16.4.1 锁定版本存在七项中危告警，均由此补丁版本修复。Python 审计排除两个本项目发行包；保留此前依赖补丁，不屏蔽或手动关闭告警。这不等于审计了每个运行时、宿主机或本项目代码路径。
+**2026-12-07 复核**：现代 minimatch 更新至 **11.0.10**、cross-spawn 至 **7.1.1** 后，完整/生产 npm 和导出的 Python 生产/开发依赖审计均**没有已知告警**。原锁文件有五项开发工具链告警（按 npm 数据源为一项严重、三项高危、一项中危），最终版本也避开了中间版本的 minimatch 缓存告警。Python 审计覆盖 29 项生产 / 43 项开发依赖，排除两个本项目发行包；保留此前补丁，不屏蔽或手动关闭告警。这不等于审计了每个运行时、宿主机或本项目代码路径。
+
+### December 7 development toolchain / 12 月 7 日开发工具链
+
+Scoped overrides update the packages actually loaded by ESLint and TypeScript's parser. ESLint's legacy callable minimatch **3.1.5** stays intact. The matching engine required by modern minimatch moves to `@isaacs/nonrecursive-glob-match 1.1.0`; unrelated dependencies and production Next.js remain pinned.
+
+定向覆盖更新 ESLint 和 TypeScript 解析器实际加载的依赖，保留 ESLint 使用的旧版可调用 minimatch **3.1.5** 接口。现代 minimatch 所需匹配引擎同步至 `@isaacs/nonrecursive-glob-match 1.1.0`；其他依赖及生产 Next.js 锁定版本保持不变。
+
+- **Glob compilation and escaping:** [row-merging complexity](https://github.com/isaacs/minimatch/security/advisories/GHSA-cf2h-pxjq-68xw) and [literal matching](https://github.com/isaacs/minimatch/security/advisories/GHSA-c859-jr93-m5j4). Small tests count joining work without timing thresholds and verify leading `!`/`#`, braces and backslashes. Over-budget globstar-parent expansion now fails explicitly instead of silently truncating patterns.
+- **Cache isolation:** [GHSA-3924-r96c-gp9w](https://github.com/isaacs/minimatch/security/advisories/GHSA-3924-r96c-gp9w) affects 11.0.6–11.0.9. A JSON `__proto__` option must not change another caller's default case-sensitive match. This regression fails on 11.0.8 and passes on 11.0.10.
+- **Windows arguments:** [batch escaping](https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-ghv9-86vm-4v8m), [backslashes](https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-m6qr-m48x-3xhh), and [ambiguous program names](https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-w3gc-668g-rf8f). Parser tests inspect quoting, line-break rejection and expansion flags without executing those fixtures. Windows CI additionally runs a benign repository-owned batch file to check literal arguments and child `PATHEXT`, then cleans its files.
+
+- **glob 编译与转义：**上述公告涉及平方级行合并和字面匹配。小型测试直接计数合并工作量，不依赖耗时阈值，验证前导 `!`/`#`、花括号及反斜杠。超过预算的 globstar-parent 展开现会明确失败，不再静默截断。
+- **缓存隔离：**上述告警影响 11.0.6–11.0.9；JSON 的 `__proto__` 选项不得改变其他调用者默认的大小写敏感匹配。回归在 11.0.8 失败、11.0.10 通过。
+- **Windows 参数：**上述三项公告涉及批处理转义、反斜杠串和歧义程序名。解析器测试只检查引号、换行拒绝和变量展开控制，不执行这些样本。Windows CI 另运行本项目的无害批处理，检查字面参数及子进程 `PATHEXT`，结束后清理文件。
+
+These are development dependencies, not poker request handlers; the API exposes no user-supplied shell commands or glob options. macOS/Linux parser tests do not substitute for native Windows execution. Explicit `shell: true` and unsafe handling inside third-party batch files remain outside the escaping guarantee. Reinstall from the lockfile and rebuild containers after updating; see [runtime verification](docs/deployment.md#dependency-runtime-checks--依赖运行时检查).
+
+这些包属于开发依赖，不是扑克请求处理器；API 不提供用户 shell 命令或 glob 选项入口。macOS/Linux 解析器测试不能代替原生 Windows 执行。显式 `shell: true` 及第三方批处理内部的不安全处理仍不在转义保证内。更新后应按锁文件重新安装并重建容器，验证方式见上述运行时检查。
 
 ### November 22 framework patch / 11 月 22 日框架补丁
 
@@ -59,6 +77,8 @@ processes. [Runtime verification commands](docs/deployment.md#dependency-runtime
 镜像；本地源码运行需按锁文件安装依赖并重启 Next.js 进程。验证命令见上述部署文档。
 
 ### November 2 glob preprocessing / 11 月 2 日 glob 预处理
+
+This dated entry records the initial patch; the current modern floor is 11.0.10, described above. / 本节记录当时的首次补丁；当前现代分支下限为上文所述的 11.0.10。
 
 [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) describes pattern amplification and quadratic deduplication at `optimizationLevel >= 2`. The [upstream patch](https://github.com/isaacs/minimatch/commit/77a0f5c4b80bdc641c3c930a1d9edf5ad2db57f8) caps generated patterns and skips deduplication above 1,000 entries. A scoped override moves the installed modern 10.x consumer to **11.0.1**, preserving the legacy callable API required by ESLint and its plugins. Tests resolve TypeScript's actual transitive package and exercise bounded expansion, large-set handling and normal file matching; lint, types, build and browser checks validate integration.
 

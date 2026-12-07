@@ -4,6 +4,11 @@ All notable changes are documented here. / 所有重要变更记录于此。
 
 ## Unreleased / 尚未发布
 
+- Patch modern minimatch to 11.0.10 and cross-spawn to 7.1.1, resolving five findings in the December 7 development dependency audit and avoiding an intermediate cache advisory. Keep ESLint's legacy callable minimatch and unrelated pins; update the required nonrecursive matcher to 1.1.0. Full/production npm and Python production/development audits are clean without suppressions.
+- Add bounded regressions for literal glob matching, compilation work, cache isolation and Windows command/argument handling, with a native Windows CI job for benign batch forwarding. Update older expansion tests for upstream's explicit over-budget rejection and preserve matching checks. Refresh bilingual security, deployment and README guidance; poker algorithms and API behavior are unchanged.
+- 现代 minimatch 更新至 11.0.10、cross-spawn 至 7.1.1，修复 12 月 7 日开发依赖审计中的五项告警并避开中间版本缓存告警；保留 ESLint 旧版可调用接口及无关依赖锁定，必要的非递归匹配引擎同步至 1.1.0。完整/生产 npm 与 Python 生产/开发审计无已知告警，未屏蔽告警。
+- 新增 glob 字面匹配、编译工作量、缓存隔离和 Windows 命令/参数有界回归，加入原生 Windows CI 验证无害批处理传参；按上游明确拒绝超预算展开的行为更新旧测试，保留匹配检查。更新双语安全、部署和 README 说明，扑克算法及 API 行为不变。
+
 - Coalesce EV slider edits after a 150 ms pause and abort superseded browser requests. Keep metrics, decision and chart aligned with current inputs, retain loading space, and provide bilingual manual retry and offline/reconnect feedback. All EV values and curves still come from the API; formulas and numerical behavior are unchanged.
 - Add bilingual integration coverage for burst edits, cancellation and late responses, fresh-cache isolation, failure/retry, reconnection, coupled bet/call/stack bounds, zero/100% equity, focus and unmount/Strict Mode behavior. Update the README and EV reproduction guide.
 - EV 滑块连续编辑暂停 150 毫秒后合并请求，取消过时浏览器请求；指标、决策与图表始终对应当前输入，加载时保留布局空间，并提供双语手动重试及离线/重连提示。EV 与曲线仍全部由 API 提供，公式及数值行为保持不变。

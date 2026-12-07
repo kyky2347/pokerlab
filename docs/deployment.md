@@ -99,6 +99,16 @@ pnpm install --frozen-lockfile --ignore-scripts
 pnpm test:dependencies
 ```
 
+The December 7 toolchain checks resolve TypeScript's actual minimatch **11.0.10** and ESLint's cross-spawn **7.1.1**. Glob tests verify literal names, cache isolation and bounded row-joining work. Windows parser fixtures are inspected without launching them; on Windows, the suite also forwards benign arguments through a temporary batch file. The dedicated `windows-toolchain` CI job runs this native check; other platforms explicitly skip only that case.
+
+12 月 7 日工具链检查解析 TypeScript 实际使用的 minimatch **11.0.10** 和 ESLint 的 cross-spawn **7.1.1**，验证字面文件名、缓存隔离及有界行合并工作量。Windows 解析器样本只检查、不执行；Windows 上还会通过临时批处理传递无害参数。独立 `windows-toolchain` CI 执行原生检查，其他平台仅明确跳过该项。
+
+Run the Windows-focused checks separately / 单独运行 Windows 参数检查：
+
+```bash
+node --test scripts/windows-spawn-runtime.test.mjs
+```
+
 This is also part of `pnpm check`. It resolves the shell-quote copy used by
 `concurrently` and the sharp copy used by Next.js, verifies patched version
 floors, rejects post-comment line terminators without executing them, and checks
