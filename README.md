@@ -82,6 +82,10 @@ EV Lab groups continuous slider edits after a 150 ms pause, cancels obsolete bro
 
 ![CFR Solver Lite](output/playwright/solver.png)
 
+The solver distinguishes idle, running, offline submission and request failure. Its Kuhn card offers an explicit refresh/retry of the API startup snapshot, hides stale verdicts during refresh or failure, and shows the actual verification iteration count. Convergence charts preserve backend zeros with an automatically labelled linear axis; positive-only traces use a logarithmic axis. [Diagnostic semantics / 诊断说明](docs/math/cfr.md#reading-the-diagnostics--阅读诊断结果).
+
+求解器明确区分未运行、运行中、离线等待提交和请求失败。Kuhn 卡片可手动刷新或重试读取 API 启动快照，刷新中或读取失败时隐藏旧结论，并显示真实验证轮数。收敛图保留后端零值，自动切换并标注线性轴；所有值均为正时使用对数轴。
+
 ![Research Lab](output/playwright/research-lab.png)
 
 ![Reproducible policy comparison: seed 7, 1,000 synthetic decisions](output/playwright/research-agents.png)

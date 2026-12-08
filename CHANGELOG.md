@@ -4,6 +4,11 @@ All notable changes are documented here. / 所有重要变更记录于此。
 
 ## Unreleased / 尚未发布
 
+- Repair solver request feedback: distinguish running, offline submission and failed requests; allow explicit Kuhn snapshot refresh/retry, cancel reads on navigation and hide stale verdicts while refreshing or after failure. Show the actual verification iterations and clarify that this startup check does not certify river strategies. Complete bilingual status, metric and chart labels.
+- Preserve zero convergence diagnostics by switching from logarithmic to linear scaling when needed, with an explicit axis caption, named series, distinct line patterns and continuous iteration coordinates. Plot backend checkpoints without substituting epsilon or smoothing. Add 30 bilingual lifecycle and actual SVG-coordinate regressions; solver algorithms and API results are unchanged.
+- 修复求解状态反馈，区分运行中、离线等待提交和请求失败；支持手动刷新/重试 Kuhn 启动快照、离页取消读取，刷新中及失败后隐藏旧结论。展示真实验证轮数，明确自检不为河牌策略提供认证，补齐双语状态、指标与图表标签。
+- 收敛诊断出现零值时自动从对数轴切换至线性轴，标注刻度、命名曲线，以不同线型和连续迭代坐标展示后端检查点，不替换为极小值或平滑数据。新增 30 项双语生命周期与真实 SVG 坐标回归；求解算法和 API 数值保持不变。
+
 - Patch modern minimatch to 11.0.10 and cross-spawn to 7.1.1, resolving five findings in the December 7 development dependency audit and avoiding an intermediate cache advisory. Keep ESLint's legacy callable minimatch and unrelated pins; update the required nonrecursive matcher to 1.1.0. Full/production npm and Python production/development audits are clean without suppressions.
 - Add bounded regressions for literal glob matching, compilation work, cache isolation and Windows command/argument handling, with a native Windows CI job for benign batch forwarding. Update older expansion tests for upstream's explicit over-budget rejection and preserve matching checks. Refresh bilingual security, deployment and README guidance; poker algorithms and API behavior are unchanged.
 - 现代 minimatch 更新至 11.0.10、cross-spawn 至 7.1.1，修复 12 月 7 日开发依赖审计中的五项告警并避开中间版本缓存告警；保留 ESLint 旧版可调用接口及无关依赖锁定，必要的非递归匹配引擎同步至 1.1.0。完整/生产 npm 与 Python 生产/开发审计无已知告警，未屏蔽告警。
