@@ -147,4 +147,39 @@ subsequent river jobs. `/diagnostics` still checks the database on every request
 会终止启动，而不是使用旧结果替代。读取快照不会再次执行求解器，也不为后续
 河牌任务提供正确性认证；`/diagnostics` 仍会在每次请求时检查数据库。
 
-收敛曲线只能说明有限抽象内的遗憾与平均策略变化正在减小；它不能证明完整无限注德州扑克的 GTO，也不报告未经严格计算的 exploitability。
+## Reading the diagnostics / 阅读诊断结果
+
+The solver page reads the startup snapshot on first visit and provides explicit
+refresh/retry controls. Refresh does not retrain CFR or create a solver job.
+While a refresh is in flight, paused offline, or has failed, the previous PASS
+or FAIL is hidden. A numerical failure remains FAIL; a network error is reported
+as unavailable, not as a failed mathematical check. Leaving the page cancels the
+outstanding snapshot read. Solver job submissions remain separate: offline
+submissions wait for reconnection, and failed requests are not automatically
+resubmitted. A lost response does not establish that server computation stopped.
+
+求解器首次访问时读取启动快照，提供手动刷新和重试。刷新不会重新训练 CFR，
+也不会创建求解任务。刷新中、离线等待或读取失败时隐藏此前的通过/未通过结论。
+数值验证失败原样显示为未通过，网络错误显示为无法读取，不混同数学验证失败。
+离开页面会取消未完成的快照读取。求解任务独立提交：离线时等待恢复连接，
+请求失败后不自动重提；未收到响应并不代表服务器已停止计算。
+
+Both plotted diagnostics are nonnegative and may legitimately be zero. The
+chart uses a logarithmic Y-axis only when every value is strictly positive;
+otherwise it uses a linear axis starting at zero. The caption identifies the
+active scale. No values are clamped or replaced by epsilon. Straight segments
+join the API checkpoints at their actual iteration coordinates; intermediate
+values are not additional measurements. Solid gold denotes mean positive regret,
+and dashed green denotes average-strategy change.
+
+两个诊断指标均非负，合法结果可能为零。仅当全部值严格为正时使用纵向对数轴，
+否则使用从零开始的线性轴，并在图例中标明当前刻度。不裁剪数值，也不将零
+替换为极小正数。直线按真实迭代坐标连接 API 检查点，连线中间值不是额外测量。
+金色实线表示平均正遗憾，绿色虚线表示平均策略变化。
+
+These traces describe a finite abstraction; they need not decrease monotonically
+and do not prove full no-limit Hold'em GTO. PokerLab does not report exploitability
+that it has not rigorously computed.
+
+曲线描述有限抽象内的诊断指标，不保证单调下降，不能证明完整无限注德州扑克
+的 GTO，也不报告未经严格计算的 exploitability。

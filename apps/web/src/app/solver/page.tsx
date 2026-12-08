@@ -1,17 +1,10 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { BrainCircuit, Play, ShieldCheck, TriangleAlert } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { BrainCircuit, Play, TriangleAlert } from "lucide-react";
 import { useState } from "react";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { KuhnVerification } from "@/components/kuhn-verification";
+import { SolverConvergenceChart } from "@/components/solver-convergence-chart";
 
 import {
   ErrorAlert,
@@ -31,7 +24,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
-import { getJson, postJson } from "@/lib/api";
+import { postJson } from "@/lib/api";
 import { useCopy } from "@/lib/store";
 
 type SolverResult = {
@@ -58,13 +51,6 @@ type SolverResult = {
   >;
   tree: { raises: boolean };
   disclaimer: string;
-};
-type Kuhn = {
-  passed: boolean;
-  game_value_player_0: number;
-  known_value_player_0: number;
-  value_error: number;
-  iterations: number;
 };
 function InputSlider({
   label,
@@ -111,11 +97,6 @@ export default function Solver() {
   const [small, setSmall] = useState(50);
   const [large, setLarge] = useState(100);
   const [iterations, setIterations] = useState(200);
-  const kuhn = useQuery({
-    queryKey: ["kuhn-verification"],
-    queryFn: () => getJson<Kuhn>("/solver/kuhn-verification"),
-    staleTime: Infinity,
-  });
   const solver = useMutation({
     mutationFn: () =>
       postJson<SolverResult>("/solver/jobs", {
@@ -148,14 +129,14 @@ export default function Solver() {
   return (
     <div>
       <PageHeader
-        eyebrow="Module 05 · Game theory"
+        eyebrow={zh ? "模块 05 · 博弈论" : "Module 05 · Game theory"}
         title={zh ? "CFR 轻量求解器" : "CFR Solver Lite"}
         description={
           zh
             ? "从零实现的 CFR+，运行于固定河牌、加权范围和有限无加注博弈树。"
             : "From-scratch CFR+ over fixed river cards, weighted ranges, and a finite no-raise betting tree."
         }
-        badge="EDUCATIONAL APPROXIMATE SOLVER"
+        badge={zh ? "教学用近似求解器" : "EDUCATIONAL APPROXIMATE SOLVER"}
       />
       <Alert className="mb-5">
         <TriangleAlert />
@@ -176,7 +157,9 @@ export default function Solver() {
             <CardHeader>
               <CardTitle>{zh ? "求解参数" : "Solver parameters"}</CardTitle>
               <CardDescription>
-                Board A♥ K♦ 7♠ 3♣ 2♦ · fixed weighted demo ranges
+                {zh
+                  ? "公共牌 A♥ K♦ 7♠ 3♣ 2♦ · 固定加权示例范围"
+                  : "Board A♥ K♦ 7♠ 3♣ 2♦ · fixed weighted demo ranges"}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-6">
@@ -255,7 +238,13 @@ export default function Solver() {
                 disabled={solver.isPending || !hasDistinctBetSizes}
               >
                 <Play data-icon="inline-start" />
-                {solver.isPending ? (
+                {solver.isPaused ? (
+                  zh ? (
+                    "等待网络连接"
+                  ) : (
+                    "Waiting for connection"
+                  )
+                ) : solver.isPending ? (
                   <LoadingLabel>
                     {zh ? "真实迭代运行中" : "Running real iterations"}
                   </LoadingLabel>
@@ -267,46 +256,7 @@ export default function Solver() {
               </Button>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader>
-              <ShieldCheck
-                className={
-                  kuhn.data?.passed ? "text-success" : "text-muted-foreground"
-                }
-              />
-              <CardTitle>Kuhn Poker fixture</CardTitle>
-              <CardDescription>
-                {zh
-                  ? "在进入 Hold’em 树前独立验证 CFR。"
-                  : "Independent CFR verification before the Hold’em tree."}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {kuhn.data ? (
-                <div className="grid grid-cols-2 gap-5">
-                  <Metric
-                    label="Status"
-                    value={kuhn.data.passed ? "PASS" : "FAIL"}
-                    accent={kuhn.data.passed ? "success" : "danger"}
-                  />
-                  <Metric
-                    label="Value error"
-                    value={kuhn.data.value_error.toFixed(5)}
-                  />
-                  <Metric
-                    label="Observed P0"
-                    value={kuhn.data.game_value_player_0.toFixed(5)}
-                  />
-                  <Metric
-                    label="Known −1/18"
-                    value={kuhn.data.known_value_player_0.toFixed(5)}
-                  />
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">Verifying…</p>
-              )}
-            </CardContent>
-          </Card>
+          <KuhnVerification zh={zh} />
           {solver.error ? <ErrorAlert message={solver.error.message} /> : null}
         </div>
         <div className="flex min-w-0 flex-col gap-5">
@@ -315,37 +265,65 @@ export default function Solver() {
               <CardTitle>{zh ? "求解器状态" : "Solver status"}</CardTitle>
               <CardDescription>
                 {solver.data
-                  ? `${solver.data.engine} · job ${solver.data.id.slice(0, 8)}`
+                  ? `${solver.data.engine} · ${zh ? "任务" : "job"} ${solver.data.id.slice(0, 8)}`
                   : zh
                     ? "运行小型作业以生成真实策略。"
                     : "Run a small job to generate a real strategy."}
               </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+            <CardContent className="grid min-h-24 gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
               {solver.data ? (
                 <>
                   <Metric
-                    label="Iteration"
+                    label={zh ? "迭代轮数" : "Iteration"}
                     value={solver.data.iterations.toLocaleString()}
                   />
                   <Metric
-                    label="Average regret"
+                    label={zh ? "平均遗憾" : "Average regret"}
                     value={solver.data.average_regret.toExponential(2)}
                   />
                   <Metric
-                    label="Stability"
+                    label={zh ? "稳定度" : "Stability"}
                     value={`${(solver.data.strategy_stability * 100).toFixed(2)}%`}
                   />
                   <Metric
-                    label="Information sets"
+                    label={zh ? "信息集" : "Information sets"}
                     value={solver.data.information_sets.toLocaleString()}
                   />
-                  <Metric label="Runtime" value={ms(solver.data.runtime_ms)} />
+                  <Metric
+                    label={zh ? "耗时" : "Runtime"}
+                    value={ms(solver.data.runtime_ms)}
+                  />
                 </>
               ) : (
-                <p className="col-span-full text-sm text-muted-foreground">
-                  STATUS · IDLE
-                </p>
+                <div
+                  role="status"
+                  className="col-span-full text-sm text-muted-foreground"
+                >
+                  {solver.isPaused ? (
+                    zh ? (
+                      "等待网络连接，恢复连接后将提交求解任务。"
+                    ) : (
+                      "Waiting for a connection; the solver job will be submitted when back online."
+                    )
+                  ) : solver.isPending ? (
+                    <LoadingLabel>
+                      {zh
+                        ? "真实迭代运行中，正在等待服务器结果。"
+                        : "Running real iterations; waiting for the server result."}
+                    </LoadingLabel>
+                  ) : solver.isError ? (
+                    zh ? (
+                      "未收到求解结果。请检查错误信息，再运行求解器。"
+                    ) : (
+                      "No solver result received. Check the error, then run the solver again."
+                    )
+                  ) : zh ? (
+                    "尚未运行求解任务。"
+                  ) : (
+                    "No solver job has been run."
+                  )}
+                </div>
               )}
             </CardContent>
           </Card>
@@ -372,7 +350,7 @@ export default function Solver() {
                         key={hand}
                         title={
                           actions
-                            ? `Check ${(actions.check * 100).toFixed(1)}% · Small ${(actions.bet_small * 100).toFixed(1)}% · Large ${(actions.bet_large * 100).toFixed(1)}%`
+                            ? `${zh ? "过牌" : "Check"} ${(actions.check * 100).toFixed(1)}% · ${zh ? "小下注" : "Small"} ${(actions.bet_small * 100).toFixed(1)}% · ${zh ? "大下注" : "Large"} ${(actions.bet_large * 100).toFixed(1)}%`
                             : hand
                         }
                         className="relative aspect-square overflow-hidden rounded-md border bg-muted/30"
@@ -427,50 +405,10 @@ export default function Solver() {
             </CardHeader>
             <CardContent>
               {solver.data ? (
-                <div className="h-72 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart
-                      data={solver.data.convergence}
-                      margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-                    >
-                      <CartesianGrid stroke="var(--border)" vertical={false} />
-                      <XAxis
-                        dataKey="iteration"
-                        tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        scale="log"
-                        domain={["auto", "auto"]}
-                        tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          background: "var(--popover)",
-                          border: "1px solid var(--border)",
-                          borderRadius: 8,
-                        }}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="average_regret"
-                        stroke="var(--chart-1)"
-                        dot={false}
-                        isAnimationActive={false}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="strategy_change"
-                        stroke="var(--chart-2)"
-                        dot={false}
-                        isAnimationActive={false}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
+                <SolverConvergenceChart
+                  points={solver.data.convergence}
+                  zh={zh}
+                />
               ) : (
                 <div className="flex h-72 items-center justify-center text-sm text-muted-foreground">
                   <BrainCircuit />{" "}
