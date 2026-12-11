@@ -7,6 +7,42 @@ seed that a client may already have rounded.
 种子和运行次数采用严格校验：请求不能静默将 `true` 转为种子 `1`、将 `"100"`
 转为样本数，也不能接受可能已被客户端舍入的浮点种子。
 
+## Research runs and exports / 研究实验与导出
+
+Opening Research / AI Lab, switching tabs or editing parameters creates no
+experiment. Choose **Update posterior**, **Run 10,000 samples**, or **Compare
+agents** to submit and save a run. Bayesian calculation previously ran on every
+page visit; it now requires this explicit action. The Monte Carlo demo retains
+its fixed cards, 10,000 samples and seed `20250902`, shown before submission.
+
+打开研究实验室、切换页签或编辑参数均不创建实验。点击**更新后验**、
+**运行 10,000 次**或**比较代理**才提交并保存一次运行。贝叶斯模型此前会在
+每次访问页面时自动计算，现在改为明确点击后运行。蒙特卡洛演示保留固定牌面、
+10,000 个样本与种子 `20250902`，提交前即可看到这些设置。
+
+While a run is pending, its controls are locked and older results and exports
+are hidden. Offline submissions wait for reconnection; the page distinguishes
+that wait from an active request. Requests that fail are not automatically
+retried, because the server may have saved an experiment before its response was
+lost. Follow **View experiments** to check history before manually rerunning.
+Navigating away does not cancel a calculation already submitted to the server.
+Returning to a tab within the page preserves that tab's result or pending run.
+
+等待结果期间锁定对应参数，并隐藏旧结果及其导出入口。离线提交等待恢复连接，
+界面区分等待联网与正在运行。请求失败不会自动重试，因为服务器可能在响应丢失
+前已经保存实验；请先点击**查看实验历史**核对，再决定是否手动重跑。离开页面
+不会取消已提交到服务器的计算。在同一页面切回页签会保留其结果或未完成任务。
+
+JSON copying reports success only after the browser grants clipboard access.
+If access is denied or unavailable, the result stays available for JSON download;
+copying and downloading never submit another experiment. Copy feedback resets
+with the result. Existing JSON/CSV formats, numerical values, method versions,
+seeds and API persistence contracts are unchanged.
+
+JSON 复制仅在浏览器允许剪贴板写入后显示成功。权限被拒绝或接口不可用时，
+仍可下载同一结果的 JSON；复制与下载均不会重复提交实验。复制提示随结果重置。
+原有 JSON/CSV 格式、数学数值、方法版本、种子及 API 持久化契约保持不变。
+
 ## HTTP contract / HTTP 契约
 
 | Control / 参数 | Accepted values / 接受值 |

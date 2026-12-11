@@ -50,6 +50,16 @@ The credible interval is **not inferred from the plot**. For $t=(1-c)/2$, its en
 
 ## API and historical records / API 与历史记录
 
+The research page computes and saves a Bayesian experiment only when **Update
+posterior** is selected. Visiting or editing the page does not write a default
+experiment. Pending runs lock their inputs; changing inputs after completion
+hides the previous plot, metrics and exports until the next explicit run.
+[Run states and recovery](../experiment-controls.md#research-runs-and-exports--研究实验与导出).
+
+研究页面仅在点击**更新后验**时计算并保存贝叶斯实验，访问页面或编辑参数不会
+自动写入默认实验。运行期间锁定输入；完成后修改输入会隐藏旧图表、指标及导出，
+直到下一次明确运行。详见[运行状态与恢复说明](../experiment-controls.md#research-runs-and-exports--研究实验与导出)。
+
 New results include `distribution.method = "beta-cdf-bins-v1"`, domain, bin count, and 200 bins containing `left`, `right`, `prior_mass`, `posterior_mass`, `prior_density`, and `posterior_density`. JSON exports preserve these values and the numerical limitations. Prior parameters must be JSON numbers in $(0,1000]$; observed counts must be JSON integers from 0 through 100,000; $0.5<c<1$. Boolean values and numeric strings are not accepted, nor are fractional/floating-point count inputs.
 
 新结果增加上述版本化 `distribution`、坐标范围、区间数和每格的边界、先验/后验概率及平均密度。JSON 导出保留这些值与数值限制。先验参数必须为 $(0,1000]$ 内的 JSON 数值，行为计数必须为 0 至 100,000 的 JSON 整数，且 $0.5<c<1$；不接受布尔值、数字字符串或浮点形式的计数。
