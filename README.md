@@ -88,6 +88,10 @@ The solver distinguishes idle, running, offline submission and request failure. 
 
 ![Research Lab](output/playwright/research-lab.png)
 
+Research runs are explicit: browsing, switching tabs and editing parameters do not save experiments. Running, offline and failed requests have bilingual guidance; clipboard failures preserve JSON download, and failed submissions are never automatically replayed. [Run and export behavior / 运行与导出说明](docs/experiment-controls.md#research-runs-and-exports--研究实验与导出).
+
+研究实验明确点击后才运行和保存，浏览、切换页签与修改参数不写入实验。运行、离线和请求失败均有双语提示；剪贴板不可用时仍可下载 JSON，失败的提交不会自动重放。
+
 ![Reproducible policy comparison: seed 7, 1,000 synthetic decisions](output/playwright/research-agents.png)
 
 Research comparison: real API output, seed `7`, 1,000 synthetic decisions. See [methods and interpretation](docs/research-methods.md). / 策略比较截图来自真实 API 输出：种子 `7`、1,000 次合成决策；详见[研究方法与解读](docs/research-methods.md)。

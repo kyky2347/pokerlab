@@ -35,6 +35,9 @@ test("home and primary labs form a working journey", async ({ page }) => {
 
   await page.goto("/research");
   await expect(page.getByText("Prior and posterior density")).toBeVisible();
+  await expect(page.getByText("Ready to run", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Posterior Beta/)).not.toBeVisible();
+  await page.getByRole("button", { name: "Update posterior" }).click();
   await expect(page.getByText(/Posterior Beta/)).toBeVisible();
 });
 

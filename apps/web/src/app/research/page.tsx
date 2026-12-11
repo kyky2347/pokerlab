@@ -1,8 +1,8 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Bot, Clipboard, Download, FlaskConical, Play } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Bot, Download, Play } from "lucide-react";
+import { useState } from "react";
 import {
   CartesianGrid,
   Line,
@@ -14,7 +14,6 @@ import {
 } from "recharts";
 
 import {
-  ErrorAlert,
   LoadingLabel,
   Metric,
   PageHeader,
@@ -24,6 +23,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { MonteCarloUncertainty } from "@/components/monte-carlo-uncertainty";
 import { BayesianDensity } from "@/components/bayesian-density";
+import { CopyJsonButton } from "@/components/copy-json-button";
+import {
+  ResearchRequestError,
+  ResearchRunState,
+} from "@/components/research-run-state";
 import {
   Card,
   CardContent,
@@ -49,7 +53,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { copyJson, downloadJson, postJson } from "@/lib/api";
+import { downloadJson, postJson } from "@/lib/api";
 import { useCopy } from "@/lib/store";
 import type { BayesianResult, EquityResult } from "@/lib/types";
 import {
@@ -124,8 +128,8 @@ export default function Research() {
   const [episodes, setEpisodes] = useState(1000);
   const [agentSeed, setAgentSeed] = useState("20250902");
   const parsedAgentSeed = parseResearchSeed(agentSeed);
-  const initialBayesRun = useRef(false);
   const bayes = useMutation({
+    retry: false,
     mutationFn: (parameters: {
       alpha: number;
       beta: number;
@@ -141,6 +145,7 @@ export default function Research() {
       }),
   });
   const monte = useMutation({
+    retry: false,
     mutationFn: () =>
       postJson<EquityResult>("/research/monte-carlo", {
         hero: ["Jh", "Th"],
@@ -151,18 +156,13 @@ export default function Research() {
       }),
   });
   const agents = useMutation({
+    retry: false,
     mutationFn: (parameters: { episodes: number; seed: number }) =>
       postJson<AgentResult>("/research/agents", parameters),
   });
   function runBayesianUpdate() {
     bayes.mutate({ alpha, beta, aggressive, passive });
   }
-  useEffect(() => {
-    if (!initialBayesRun.current) {
-      initialBayesRun.current = true;
-      bayes.mutate({ alpha: 2, beta: 2, aggressive: 4, passive: 3 });
-    }
-  }, [bayes]);
   return (
     <div>
       <PageHeader
@@ -172,14 +172,16 @@ export default function Research() {
             ? "观察蒙特卡洛收敛、比较透明决策代理，并通过 Beta–Binomial 更新理解小样本不确定性。"
             : "Inspect Monte Carlo convergence, compare transparent decision agents, and reason about small-sample uncertainty with Beta–Binomial updates."
         }
-        badge="SEED + PARAMETERS + EXPORT"
+        badge={zh ? "种子 + 参数 + 导出" : "SEED + PARAMETERS + EXPORT"}
       />
       <Tabs defaultValue="bayesian">
         <TabsList className="mb-5">
           <TabsTrigger value="bayesian">
             {zh ? "贝叶斯模型" : "Bayesian model"}
           </TabsTrigger>
-          <TabsTrigger value="monte">Monte Carlo</TabsTrigger>
+          <TabsTrigger value="monte">
+            {zh ? "蒙特卡洛" : "Monte Carlo"}
+          </TabsTrigger>
           <TabsTrigger value="agents">
             {zh ? "代理对比" : "Agent comparison"}
           </TabsTrigger>
@@ -191,7 +193,12 @@ export default function Research() {
                 <CardTitle>
                   {zh ? "未知激进频率" : "Unknown aggression rate"}
                 </CardTitle>
-                <CardDescription>p ~ Beta(α, β)</CardDescription>
+                <CardDescription>
+                  p ~ Beta(α, β).{" "}
+                  {zh
+                    ? "点击更新后验才会计算并保存实验。"
+                    : "Update the posterior to compute and save an experiment."}
+                </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-7">
                 <Param
@@ -242,29 +249,29 @@ export default function Research() {
                 />
                 <Button onClick={runBayesianUpdate} disabled={bayes.isPending}>
                   <Play data-icon="inline-start" />
-                  {bayes.isPending
+                  {bayes.isPaused
                     ? zh
-                      ? "更新中"
-                      : "Updating"
-                    : zh
-                      ? "更新后验"
-                      : "Update posterior"}
+                      ? "等待网络连接"
+                      : "Waiting for connection"
+                    : bayes.isPending
+                      ? zh
+                        ? "更新中"
+                        : "Updating"
+                      : zh
+                        ? "更新后验"
+                        : "Update posterior"}
                 </Button>
                 {bayes.data ? (
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
+                  <div className="flex flex-wrap items-start gap-2">
+                    <CopyJsonButton
+                      key={bayes.data.experiment_id}
                       size="sm"
-                      onClick={() =>
-                        copyJson({
-                          parameters: { alpha, beta, aggressive, passive },
-                          results: bayes.data,
-                        })
-                      }
-                    >
-                      <Clipboard data-icon="inline-start" />
-                      {zh ? "复制 JSON" : "Copy JSON"}
-                    </Button>
+                      zh={zh}
+                      value={{
+                        parameters: { alpha, beta, aggressive, passive },
+                        results: bayes.data,
+                      }}
+                    />
                     <Button
                       variant="outline"
                       size="sm"
@@ -300,7 +307,18 @@ export default function Research() {
                       distribution={bayes.data.distribution}
                       zh={zh}
                     />
-                  ) : null}
+                  ) : (
+                    <ResearchRunState
+                      status={bayes.status}
+                      paused={bayes.isPaused}
+                      zh={zh}
+                      idleDescription={
+                        zh
+                          ? "调整先验和行为次数，再点击“更新后验”。浏览页面或修改参数不会创建实验。"
+                          : "Adjust the prior and action counts, then choose Update posterior. Browsing or editing parameters creates no experiment."
+                      }
+                    />
+                  )}
                 </CardContent>
               </Card>
               {bayes.data ? (
@@ -310,6 +328,11 @@ export default function Research() {
                       {zh ? "后验" : "Posterior"} Beta(
                       {bayes.data.posterior.alpha}, {bayes.data.posterior.beta})
                     </CardTitle>
+                    <CardDescription>
+                      {zh ? "已保存实验" : "Saved experiment"}{" "}
+                      {bayes.data.experiment_id.slice(0, 8)} ·{" "}
+                      {ms(bayes.data.runtime_ms)}
+                    </CardDescription>
                   </CardHeader>
                   <CardContent className="grid gap-6 sm:grid-cols-3">
                     <Metric
@@ -329,7 +352,7 @@ export default function Research() {
                 </Card>
               ) : null}
               {bayes.error ? (
-                <ErrorAlert message={bayes.error.message} />
+                <ResearchRequestError message={bayes.error.message} zh={zh} />
               ) : null}
             </div>
           </div>
@@ -342,7 +365,9 @@ export default function Research() {
                 <CardTitle>
                   {zh ? "收敛实验" : "Convergence experiment"}
                 </CardTitle>
-                <CardDescription>J♥ T♥ vs A♠ A♣ · 9♥ 8♥ 2♦</CardDescription>
+                <CardDescription>
+                  J♥ T♥ vs A♠ A♣ · 9♥ 8♥ 2♦ · {zh ? "种子" : "seed"} 20250902
+                </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
                 <Button
@@ -351,7 +376,13 @@ export default function Research() {
                   disabled={monte.isPending}
                 >
                   <Play data-icon="inline-start" />
-                  {monte.isPending ? (
+                  {monte.isPaused ? (
+                    zh ? (
+                      "等待网络连接"
+                    ) : (
+                      "Waiting for connection"
+                    )
+                  ) : monte.isPending ? (
                     <LoadingLabel>{zh ? "模拟中" : "Simulating"}</LoadingLabel>
                   ) : zh ? (
                     "运行 10,000 次"
@@ -361,13 +392,12 @@ export default function Research() {
                 </Button>
                 {monte.data ? (
                   <>
-                    <Button
-                      variant="outline"
-                      onClick={() => copyJson(monte.data)}
-                    >
-                      <Clipboard data-icon="inline-start" />
-                      {zh ? "复制实验 JSON" : "Copy experiment JSON"}
-                    </Button>
+                    <CopyJsonButton
+                      key={monte.data.experiment_id}
+                      value={monte.data}
+                      zh={zh}
+                      label={zh ? "复制实验 JSON" : "Copy experiment JSON"}
+                    />
                     <Button
                       variant="outline"
                       onClick={() =>
@@ -403,7 +433,7 @@ export default function Research() {
                 </CardTitle>
                 <CardDescription>
                   {monte.data
-                    ? `seed ${monte.data.seed} · ${ms(monte.data.runtime_ms)}`
+                    ? `${zh ? "种子" : "seed"} ${monte.data.seed} · ${monte.data.engine} · ${ms(monte.data.runtime_ms)}`
                     : zh
                       ? "运行后显示。"
                       : "Run to reveal."}
@@ -478,16 +508,25 @@ export default function Research() {
                     </ResponsiveContainer>
                   </div>
                 ) : (
-                  <div className="flex h-[400px] items-center justify-center text-muted-foreground">
-                    <FlaskConical />
-                  </div>
+                  <ResearchRunState
+                    status={monte.status}
+                    paused={monte.isPaused}
+                    zh={zh}
+                    idleDescription={
+                      zh
+                        ? "点击“运行 10,000 次”生成并保存固定种子的真实收敛轨迹。"
+                        : "Choose Run 10,000 samples to generate and save a real, seeded convergence trace."
+                    }
+                  />
                 )}
                 {monte.data ? (
                   <MonteCarloUncertainty result={monte.data} zh={zh} />
                 ) : null}
               </CardContent>
             </Card>
-            {monte.error ? <ErrorAlert message={monte.error.message} /> : null}
+            {monte.error ? (
+              <ResearchRequestError message={monte.error.message} zh={zh} />
+            ) : null}
           </div>
         </TabsContent>
 
@@ -580,7 +619,13 @@ export default function Research() {
                   disabled={agents.isPending || parsedAgentSeed === null}
                 >
                   <Bot data-icon="inline-start" />
-                  {agents.isPending ? (
+                  {agents.isPaused ? (
+                    zh ? (
+                      "等待网络连接"
+                    ) : (
+                      "Waiting for connection"
+                    )
+                  ) : agents.isPending ? (
                     <LoadingLabel>
                       {zh ? "运行批次" : "Running batch"}
                     </LoadingLabel>
@@ -593,7 +638,7 @@ export default function Research() {
                 {agents.data ? (
                   <>
                     <p className="font-data text-xs text-muted-foreground">
-                      seed {agents.data.seed} ·{" "}
+                      {zh ? "种子" : "seed"} {agents.data.seed} ·{" "}
                       {agents.data.episodes.toLocaleString(
                         zh ? "zh-CN" : "en-US",
                       )}{" "}
@@ -691,16 +736,21 @@ export default function Research() {
                     </p>
                   </>
                 ) : (
-                  <p className="py-16 text-center text-sm text-muted-foreground">
-                    {zh
-                      ? "选择决策数量和种子，点击“比较代理”生成真实计算结果。"
-                      : "Choose a decision count and seed, then compare agents to generate results."}
-                  </p>
+                  <ResearchRunState
+                    status={agents.status}
+                    paused={agents.isPaused}
+                    zh={zh}
+                    idleDescription={
+                      zh
+                        ? "选择决策数量和种子，点击“比较代理”生成真实计算结果。"
+                        : "Choose a decision count and seed, then compare agents to generate results."
+                    }
+                  />
                 )}
               </CardContent>
             </Card>
             {agents.error ? (
-              <ErrorAlert message={agents.error.message} />
+              <ResearchRequestError message={agents.error.message} zh={zh} />
             ) : null}
           </div>
         </TabsContent>

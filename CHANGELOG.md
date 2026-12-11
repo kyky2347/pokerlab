@@ -4,6 +4,11 @@ All notable changes are documented here. / 所有重要变更记录于此。
 
 ## Unreleased / 尚未发布
 
+- Make Research / AI Lab runs explicit: opening the page no longer computes and saves an unwanted default Bayesian experiment. Add bilingual idle, running, offline and failed-request states across Bayesian, Monte Carlo and agent comparison tabs. Failed persisted requests never automatically retry; recovery points to experiment history before a manual rerun. Keep parameter locking, tab continuity, fixed seeds, backend calculations and export formats.
+- Handle JSON clipboard denial and missing browser support with visible, accessible feedback and a download fallback. Confirm successful copies only after the clipboard promise resolves; prevent duplicate copy attempts and reset feedback with each result. Show the Monte Carlo seed before running and selected engine afterward; update bilingual documentation and research screenshots.
+- 研究实验室改为明确点击后运行，打开页面不再自动计算并保存默认贝叶斯实验。为贝叶斯、蒙特卡洛和代理对比补齐双语未运行、运行中、离线及请求失败状态；持久化请求失败不自动重试，提示先查实验历史再手动重跑。保留参数锁定、页签状态、固定种子、后端计算和导出格式。
+- JSON 复制支持权限拒绝和浏览器不支持的明确反馈，保留下载入口；剪贴板写入完成后才确认成功，防止重复复制，提示随结果重置。运行前展示蒙特卡洛种子，运行后展示实际引擎；更新双语文档和研究界面截图。
+
 - Repair solver request feedback: distinguish running, offline submission and failed requests; allow explicit Kuhn snapshot refresh/retry, cancel reads on navigation and hide stale verdicts while refreshing or after failure. Show the actual verification iterations and clarify that this startup check does not certify river strategies. Complete bilingual status, metric and chart labels.
 - Preserve zero convergence diagnostics by switching from logarithmic to linear scaling when needed, with an explicit axis caption, named series, distinct line patterns and continuous iteration coordinates. Plot backend checkpoints without substituting epsilon or smoothing. Add 30 bilingual lifecycle and actual SVG-coordinate regressions; solver algorithms and API results are unchanged.
 - 修复求解状态反馈，区分运行中、离线等待提交和请求失败；支持手动刷新/重试 Kuhn 启动快照、离页取消读取，刷新中及失败后隐藏旧结论。展示真实验证轮数，明确自检不为河牌策略提供认证，补齐双语状态、指标与图表标签。
